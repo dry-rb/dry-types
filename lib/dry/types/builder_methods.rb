@@ -40,15 +40,27 @@ module Dry
       #   Types::Error = Types.Strict(StandardError)
       #   Types.Strict(Integer) == Types::Strict::Int # => true
       #
-      # @param [Class,Module] klass Class or module
+      # @example Referencing a class by name
+      #   # The constant is resolved lazily, the first time the type is used,
+      #   # so building the type does not trigger autoloading of User
+      #   Types::User = Types.Instance("User")
+      #
+      # @param [Class,Module,String] klass Class or module, or its fully qualified name
       #
       # @return [Dry::Types::Type]
       def Instance(klass)
-        unless klass.is_a?(::Module)
+        case klass
+        when ::Module
+          Nominal(klass).constrained(type: klass)
+        when ::String
+          if klass.empty?
+            raise ::ArgumentError, "Expected a class or module name, got an empty string"
+          end
+
+          LazyInstance.new(klass)
+        else
           raise ::ArgumentError, "Expected a class or module, got #{klass.inspect}"
         end
-
-        Nominal(klass).constrained(type: klass)
       end
 
       alias_method :Strict, :Instance
