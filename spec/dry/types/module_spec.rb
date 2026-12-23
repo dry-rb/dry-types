@@ -31,6 +31,20 @@ RSpec.describe Dry::Types::Module do
           mod.Instance(mod.Instance(Integer))
         }.to raise_error(ArgumentError, /Expected a class or module, got #<Dry::Types\[Constrained/)
       end
+
+      it "builds a lazy instance type from a class name" do
+        type = mod.Instance("Integer")
+
+        expect(type).to be_a(Dry::Types::LazyInstance)
+        expect(type).to eql(mod.Instance("Integer"))
+        expect(type.name).to eql("Integer")
+      end
+
+      it "raises an error on an empty class name" do
+        expect { mod.Instance("") }.to raise_error(
+          ArgumentError, "Expected a class or module name, got an empty string"
+        )
+      end
     end
 
     describe ".Value" do

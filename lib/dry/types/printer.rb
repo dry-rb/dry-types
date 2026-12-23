@@ -22,6 +22,7 @@ module Dry
         Array => :visit_array,
         Array::Member => :visit_array_member,
         Lax => :visit_lax,
+        LazyInstance => :visit_lazy_instance,
         Enum => :visit_enum,
         [Default, Default::Callable] => :visit_default,
         [
@@ -156,6 +157,12 @@ module Dry
       def visit_nominal(type)
         visit_options(type.options, type.meta) do |opts|
           yield "Nominal<#{type.primitive}#{opts}>"
+        end
+      end
+
+      def visit_lazy_instance(type)
+        visit_options(EMPTY_HASH, type.meta) do |opts|
+          yield "LazyInstance<#{type.name}#{opts}>"
         end
       end
 
