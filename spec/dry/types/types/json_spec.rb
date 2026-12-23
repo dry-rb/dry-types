@@ -63,6 +63,37 @@ RSpec.describe Dry::Types::Nominal do
       time = Time.new(2015, 11, 26, 12)
       expect(type[time]).to be(time)
     end
+
+    it "rejects nonexistent calendar dates" do
+      [
+        "2026-02-30",
+        "2026-02-30T10:00:00Z",
+        "2025-02-29",
+        "2026-04-31 12:00",
+        "Feb 30 2026",
+        "30 Feb 2026",
+        "2026/02/30",
+        "20260230"
+      ].each do |input|
+        expect { type[input] }.to raise_error(Dry::Types::CoercionError, "invalid date")
+      end
+    end
+
+    it "checks Feb 29 without a year against the current year" do
+      year = Date.today.year
+
+      if Date.leap?(year)
+        expect(type["Feb 29"]).to eql(Time.new(year, 2, 29))
+      else
+        expect { type["Feb 29"] }.to raise_error(Dry::Types::CoercionError, "invalid date")
+      end
+    end
+
+    it "keeps accepting existing dates and time-only strings" do
+      expect(type["2024-02-29"]).to eql(Time.new(2024, 2, 29))
+      expect(type["2026-12-31 23:59:59"]).to eql(Time.new(2026, 12, 31, 23, 59, 59))
+      expect(type["12:30"]).to eql(Time.new(Date.today.year, Date.today.month, Date.today.day, 12, 30))
+    end
   end
 
   describe "json.decimal" do
