@@ -39,6 +39,36 @@ RSpec.describe Dry::Types::Sum do
     end
   end
 
+  describe "#constrained" do
+    let(:t) { Dry.Types }
+
+    it "keeps an implication that also accepts nil when constraining a sum" do
+      conditional = t::Integer > t::Integer.constrained(gt: 0)
+      type = (conditional | t.Value(0)).constrained(included_in: [0, 2])
+
+      expect(type[2]).to eql(2)
+      expect(type[0]).to eql(0)
+      expect(type[nil]).to be_nil
+      expect(type.valid?(3)).to be(false)
+    end
+
+    it "keeps the intersection when nil is the right branch" do
+      type = ((t::String & t::String) | t::Nil).constrained(min_size: 2)
+
+      expect(type["ab"]).to eql("ab")
+      expect(type.valid?("a")).to be(false)
+      expect(type[nil]).to be_nil
+    end
+
+    it "retains an explicit nil coercion when constraining an optional intersection" do
+      type = (t::Params::Nil | (t::Integer & t::Integer)).constrained(gt: 0)
+
+      expect(type[""]).to be_nil
+      expect(type[1]).to eql(1)
+      expect(type.valid?(-1)).to be(false)
+    end
+  end
+
   describe "#[]" do
     it "works with two pass-through types" do
       type = Dry::Types["nominal.integer"] | Dry::Types["nominal.string"]
