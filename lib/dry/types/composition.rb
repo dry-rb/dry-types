@@ -68,6 +68,12 @@ module Dry
       # @api public
       def constrained? = false
 
+      # Apply additional constraints to the result of the composition.
+      #
+      # @return [Class]
+      # @api private
+      def constrained_type = ::Dry::Types::Constrained::Coercible
+
       # @return [Boolean]
       #
       # @api public
@@ -103,7 +109,9 @@ module Dry
       end
 
       # @api private
-      def failure(input, _error = nil)
+      def failure(input, error = nil)
+        return Result::Failure.new(input, error) if error
+
         result = try(input)
         if result.failure?
           result
