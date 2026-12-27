@@ -13,6 +13,17 @@ RSpec.describe Dry::Types::PredicateInferrer, "#[]" do
     expect(inferrer[type(:string)]).to be(inferrer[type(:string)])
   end
 
+  it "keeps cached predicates separate for registries with different capabilities" do
+    restricted = described_class.new(int?: true)
+    positive = type(:integer).constrained(gt: 0)
+    negative = type(:integer).constrained(lt: 0)
+
+    expect(restricted[positive]).to eql([:int?])
+    expect(inferrer[positive]).to eql([:int?, {gt?: 0}])
+    expect(inferrer[negative]).to eql([:int?, {lt?: 0}])
+    expect(restricted[negative]).to eql([:int?])
+  end
+
   it "returns array? for an array type" do
     expect(inferrer[type(:array)]).to eql([:array?])
   end

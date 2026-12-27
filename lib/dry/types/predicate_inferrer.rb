@@ -211,6 +211,8 @@ module Dry
       # @api private
       def initialize(registry = PredicateRegistry.new)
         @compiler = Compiler.new(registry)
+        # Share results for the same predicate set across default registries.
+        @cache_key = registry.instance_of?(PredicateRegistry) ? registry.predicates : registry
       end
 
       # Infer predicate identifier from the provided type
@@ -220,7 +222,7 @@ module Dry
       #
       # @api private
       def [](type)
-        self.class.fetch_or_store(type) do
+        self.class.fetch_or_store(type, @cache_key) do
           predicates = compiler.visit(type.to_ast)
 
           if predicates.is_a?(::Hash)
