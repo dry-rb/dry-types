@@ -33,6 +33,31 @@ RSpec.describe Dry::Types::Compiler, "#call" do
     expect(type).to eql(expected)
   end
 
+  it "round-trips an intersection with metadata and member constructors" do
+    types = Dry.Types
+    type = (types.Hash(id: types::Params::Integer) & types.Hash(name: types::String)).meta(label: :user)
+
+    compiled = compiler.(type.to_ast)
+
+    expect(compiled).to eql(type)
+    expect(compiled[id: "1", name: "Jane"]).to eql(id: 1, name: "Jane")
+    expect(compiled.try(id: "1")).to be_failure
+  end
+
+  it "preserves the condition and consequence of a nested implication" do
+    types = Dry.Types
+    positive = types::Params::Integer.constrained(gt: 0) & types::String
+    type = (types::String > positive).meta(label: :conditional)
+
+    compiled = compiler.(type.to_ast)
+
+    expect(compiled).to eql(type)
+    expect(compiled["1"]).to eql(1)
+    expect(compiled[-1]).to eql(-1)
+    expect(compiled.try("-1")).to be_failure
+    expect(compiler.(type.to_ast(meta: false)).meta).to be_empty
+  end
+
   it "builds a coercible hash" do
     ast = Dry::Types["nominal.hash"].schema(
       email: Dry::Types["nominal.string"],

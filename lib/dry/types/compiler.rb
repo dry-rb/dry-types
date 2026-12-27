@@ -63,6 +63,16 @@ module Dry
         types.map { |type| visit(type) }.reduce(:|).meta(meta)
       end
 
+      def visit_intersection(node)
+        left, right, meta = node
+        (visit(left) & visit(right)).meta(meta)
+      end
+
+      def visit_implication(node)
+        left, right, meta = node
+        (visit(left) > visit(right)).meta(meta)
+      end
+
       def visit_array(node)
         member, meta = node
         member = visit(member) unless member.is_a?(::Class)
