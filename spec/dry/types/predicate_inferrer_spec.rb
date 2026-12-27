@@ -69,6 +69,30 @@ RSpec.describe Dry::Types::PredicateInferrer, "#[]" do
     expect(inferrer[type(:decimal) | type(:string)]).to eql([[[:decimal?], [:str?]]])
   end
 
+  it "infers both sides of an intersection without repeating the primitive check" do
+    positive = type(:integer).constrained(gt: 0)
+    odd = type(:integer).constrained(:odd)
+
+    expect(inferrer[positive & odd]).to eql([:int?, {gt?: 0}, :odd?])
+  end
+
+  it "retains two requirements on the same predicate" do
+    types = Dry.Types
+    function = types.Interface(:call) & types.Interface(:to_proc)
+
+    expect(inferrer[function]).to eql([{respond_to?: :call}, {respond_to?: :to_proc}])
+  end
+
+  it "keeps an implication conditional when inferring predicates" do
+    conditional = type(:string) > type(:string).constrained(min_size: 2)
+    predicate = inferrer[conditional].first
+
+    expect(predicate).to eql(case?: conditional)
+    expect(Dry::Logic::Predicates.case?(predicate[:case?], 1)).to be(true)
+    expect(Dry::Logic::Predicates.case?(predicate[:case?], "a")).to be(false)
+    expect(Dry::Logic::Predicates.case?(predicate[:case?], "ab")).to be(true)
+  end
+
   it "returns int? for a lax constructor integer type" do
     expect(inferrer[type("params.integer").lax]).to eql([:int?])
   end
