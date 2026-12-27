@@ -135,6 +135,34 @@ RSpec.describe Dry::Types::Intersection do
     end
   end
 
+  describe "#call with a block" do
+    it "does not accept invalid input when a branch has a default" do
+      type = t::Integer.default(1) & t::Any
+
+      expect(type.valid?("invalid")).to be(false)
+      expect(type.call("invalid") { :failed }).to be(:failed)
+    end
+
+    it "yields the partially coerced value from the failing branch" do
+      type = t::Any & t::Coercible::Integer.constrained(gt: 0)
+
+      expect(type.call("-1") { |value| [value] }).to eql([-1])
+    end
+
+    it "returns the block result unchanged, even when it is a Result" do
+      fallback = Dry::Types::Result::Success.new(:fallback)
+      type = t::Integer & t::String
+
+      expect(type.call(1) { fallback }).to be(fallback)
+    end
+
+    it "respects a lax operand's safe coercion" do
+      type = t::Coercible::Integer.lax & t::String
+
+      expect(type.call("invalid") { :failed }).to eql("invalid")
+    end
+  end
+
   describe "#try" do
     subject(:type) { function_type }
 
@@ -144,6 +172,32 @@ RSpec.describe Dry::Types::Intersection do
 
     it "returns failure when value did not pass" do
       expect(type.try(:foo)).to be_failure
+    end
+
+    it "returns the block value when the right branch fails" do
+      type = t::Integer & t::Integer.constrained(gt: 0)
+
+      expect(type.try(-1) { |failure| failure.input }).to eql(-1)
+    end
+
+    it "stops at the first failure even when the block returns a success" do
+      right = t::Any.constructor { raise "unexpected right branch" }
+      fallback = Dry::Types::Result::Success.new(:fallback)
+      type = t::Integer & right
+
+      expect(type.try("invalid") { fallback }).to be(fallback)
+    end
+
+    it "does not retry the next alternative of a sum" do
+      calls = 0
+      alternative = t::String.constructor do |value|
+        calls += 1
+        value
+      end
+      type = (t::Integer & t::Integer) | alternative
+
+      expect(type.try("fallback").input).to eql("fallback")
+      expect(calls).to eq(1)
     end
   end
 

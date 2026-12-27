@@ -6,8 +6,8 @@ require "dry/types/meta"
 
 module Dry
   module Types
-    # An intersection applies both types to the same input.
-    # Both types must accept the input.
+    # An intersection applies both types to the same input, stopping at the
+    # first failure. Both types must accept the input.
     #
     # Successful hashes merge recursively, with the right value taking
     # precedence on conflicting fields. Arrays of equal length combine
@@ -40,19 +40,28 @@ module Dry
       # @return [Object]
       #
       # @api private
-      def call_safe(input, &) = try_sides(input, &).input
+      def call_safe(input)
+        lhs = left.call_safe(input) { |*output| return yield(*output) }
+        rhs = right.call_safe(input) { |*output| return yield(*output) }
+
+        merge_results(lhs, rhs)
+      end
 
       # @param [Object] input
+      # @yieldparam [Result::Failure] failure the first failed attempt
+      # @return [Result] the merged success or the first failure
+      # @return [Object] the block result on failure if a block is given
       #
       # @api public
       def try(input)
-        try_sides(input) do |failure|
-          if block_given?
-            yield(failure)
-          else
-            failure
-          end
+        outputs = [left, right].map do |side|
+          result = side.try(input)
+          return block_given? ? yield(result) : result if result.failure?
+
+          result.input
         end
+
+        Result::Success.new(merge_results(*outputs))
       end
 
       # @param [Object] value
@@ -65,38 +74,6 @@ module Dry
       end
 
       private
-
-      # @api private
-      def try_sides(input, &block)
-        results = []
-
-        [left, right].each do |side|
-          result = try_side(side, input, &block)
-          return result if result.failure?
-
-          results << result
-        end
-
-        Result::Success.new(merge_results(*results.map(&:input)))
-      end
-
-      # @api private
-      def try_side(side, input)
-        failure = nil
-
-        result = side.try(input) do |f|
-          failure = f
-          yield(f)
-        end
-
-        if result.is_a?(Result)
-          result
-        elsif failure
-          Result::Failure.new(result, failure)
-        else
-          Result::Success.new(result)
-        end
-      end
 
       # Keep the left result unless two schemas supply the same key, where
       # Hash#merge gives the right value precedence. Only pair aligned arrays.
