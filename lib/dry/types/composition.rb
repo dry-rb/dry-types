@@ -26,11 +26,26 @@ module Dry
 
       module Constrained
         def rule
-          left.rule.public_send(self.class.operator, right.rule)
+          rule_for(left).public_send(self.class.operator, rule_for(right))
         end
 
         def constrained?
           true
+        end
+
+        private
+
+        # A schema's outer rule only checks Hash, and a constructor's rule
+        # expects an already coerced value. Match the whole operand unless
+        # its rule describes everything it does.
+        def rule_for(type)
+          return type.rule if type.is_a?(Composition::Constrained)
+
+          if type.is_a?(::Dry::Types::Constrained) && [Nominal, Any.class, Array, Hash].include?(type.type.class)
+            type.rule
+          else
+            Types.Rule(case: type)
+          end
         end
       end
 

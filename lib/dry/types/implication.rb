@@ -2,7 +2,15 @@
 
 module Dry
   module Types
-    # Implication type
+    # An implication applies the right type to the original input when
+    # the left type matches. Otherwise it returns the input unchanged.
+    #
+    # @example
+    #   types = Dry.Types
+    #   number = types::String > types::Params::Integer
+    #   number["12"] # => 12
+    #   number[:other] # => :other
+    #   number.try("abc").failure? # => true
     #
     # @api public
     class Implication

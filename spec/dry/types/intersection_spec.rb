@@ -172,6 +172,34 @@ RSpec.describe Dry::Types::Intersection do
   describe "#rule" do
     let(:type) { function_type }
 
+    it "builds rules for constrained operands without a standalone rule" do
+      schema = t::Nominal::Hash.schema(id: t::Integer)
+      map = t.Map(t::Symbol, t::Integer)
+      required = (schema & map).rule
+      conditional = (schema > map).rule
+
+      expect(required.(id: 1)).to be_success
+      expect(required.(other: 2)).to be_failure
+      expect(conditional.(other: "ignored")).to be_success
+      expect(conditional.(id: 1, other: "invalid")).to be_failure
+    end
+
+    it "checks array members when evaluating an intersection rule" do
+      rule = (t.Array(t::Integer) & t::Array).rule
+
+      expect(rule.([1])).to be_success
+      expect(rule.(["invalid"])).to be_failure
+    end
+
+    it "runs the operand's constructor before its rule" do
+      positive = t::Params::Integer.constrained(gt: 0)
+      rule = (t::String & positive).rule
+
+      expect(rule.("1")).to be_success
+      expect(rule.("-1")).to be_failure
+      expect(rule.("invalid")).to be_failure
+    end
+
     it "returns a rule" do
       rule = type.rule
 
