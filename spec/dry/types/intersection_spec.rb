@@ -85,6 +85,56 @@ RSpec.describe Dry::Types::Intersection do
     end
   end
 
+  describe "merging successful results" do
+    it "keeps fields and coercions from both sides of nested schemas" do
+      left = t.Hash(user: t.Hash(id: t::Params::Integer))
+      right = t.Hash(user: t.Hash(active: t::Params::Bool))
+      type = left & right
+      input = {user: {id: "1", active: "true"}.freeze}.freeze
+      output = {user: {id: 1, active: true}}
+
+      expect(type[input]).to eql(output)
+      expect(type.call(input) { :failed }).to eql(output)
+      expect(type.try(input).input).to eql(output)
+      expect((right & left)[input]).to eql(output)
+    end
+
+    it "combines the corresponding records in arrays nested under a hash key" do
+      left = t.Hash(users: t.Array(t.Hash(id: t::Params::Integer)))
+      right = t.Hash(users: t.Array(t.Hash(name: t::String)))
+      input = {users: [{id: "1", name: "A"}, {id: "2", name: "B"}]}
+
+      expect((left & right)[input]).to eql(users: [{id: 1, name: "A"}, {id: 2, name: "B"}])
+    end
+
+    it "keeps the right-hand value for conflicting hash fields" do
+      left = t.Hash(id: t::Params::Integer, ids: t.Array(t::Params::Integer))
+      right = t.Hash(id: t::Coercible::Float, ids: t.Array(t::Coercible::Float))
+
+      expect((left & right)[id: "12", ids: ["1"]]).to eql(id: 12.0, ids: [1.0])
+    end
+
+    it "uses the left result when only one side returns a collection" do
+      expect((t::Hash & t::Coercible::String)[{id: 1}]).to eql(id: 1)
+      expect((t::Array & t::Coercible::String).try([1, 2]).input).to eql([1, 2])
+    end
+
+    it "does not attach IDs to the wrong records when the left result is shorter" do
+      names = t.Array(t.Hash(name: t::String)).constructor { |rows| rows.drop(1) }
+      ids = t.Array(t.Hash(id: t::Integer))
+      rows = [{id: 1, name: "A"}, {id: 2, name: "B"}, {id: 3, name: "C"}]
+
+      expect((names & ids)[rows]).to eql([{name: "B"}, {name: "C"}])
+    end
+
+    it "does not combine unrelated array members when a constructor removes an element" do
+      type = t::Array & t::Array.constructor(&:compact)
+      input = [nil, {id: 1}, {id: 2}]
+
+      expect(type[input]).to eql(input)
+    end
+  end
+
   describe "#try" do
     subject(:type) { function_type }
 
