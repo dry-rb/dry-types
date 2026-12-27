@@ -89,6 +89,15 @@ RSpec.describe Dry::Types::Nominal, "#maybe", :maybe do
       expect(type.try(nil)).to eql(Dry::Types::Result::Success.new(None()))
       expect(type.try("a")).to be_a(Dry::Types::Result::Failure)
     end
+
+    it "propagates failures through composed types" do
+      string = Dry::Types["string"]
+      alternative = (type | (string & string)).try("a")
+
+      expect((string > type).try("a") { |failure| failure.input }).to eql("a")
+      expect(alternative).to be_success
+      expect(alternative.input).to eql("a")
+    end
   end
 
   describe "#call" do

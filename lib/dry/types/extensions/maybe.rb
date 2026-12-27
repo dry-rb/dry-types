@@ -54,7 +54,8 @@ module Dry
 
       # @param [Object] input
       #
-      # @return [Result::Success]
+      # @return [Result] if no block is given
+      # @return [Object] if the input fails and a block is given
       #
       # @api public
       def try(input = Undefined, &)
@@ -63,7 +64,7 @@ module Dry
         if result.success?
           Result::Success.new(Maybe(result.input))
         else
-          result
+          block_given? ? yield(result) : result
         end
       end
 
