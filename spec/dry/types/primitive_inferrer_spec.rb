@@ -80,4 +80,35 @@ RSpec.describe Dry::Types::PrimitiveInferrer, "#[]" do
   it "returns Hash for a schema" do
     expect(inferrer[type(:hash).schema(foo: type(:integer))]).to eql([Hash])
   end
+
+  it "keeps the more specific primitive when intersecting overlapping types" do
+    numeric = Types.Instance(Numeric)
+    union = type(:integer, :string, :float)
+
+    expect(inferrer[numeric & union]).to eql([Integer, Float])
+    expect(inferrer[union & numeric]).to eql([Integer, Float])
+    expect(inferrer[type(:date) & type(:date_time)]).to eql([DateTime])
+  end
+
+  it "returns no primitives for disjoint types" do
+    expect(inferrer[type(:string) & type(:integer)]).to be_empty
+  end
+
+  it "includes the Hash primitive of a map in an intersection" do
+    map = Types.Map(Types::Symbol, Types::Integer)
+
+    expect(inferrer[map & Types::Hash]).to eql([Hash])
+  end
+
+  it "allows a module to overlap with Any or an unrelated module" do
+    enumerable = Types.Instance(Enumerable)
+
+    expect(inferrer[enumerable & type(:any)]).to eql([Enumerable])
+    expect(inferrer[enumerable & Types.Instance(Comparable)]).to eql([Object])
+  end
+
+  it "allows arbitrary input to pass through an unmatched implication" do
+    expect(inferrer[type(:string) > type(:integer)]).to eql([Object])
+    expect(inferrer[type(:any) > type(:integer)]).to eql([Integer])
+  end
 end
