@@ -80,6 +80,13 @@ RSpec.describe Dry::Types::Implication do
     it "returns failure when value did not pass" do
       expect(type.try({id: "id"})).to be_failure
     end
+
+    it "yields a failed consequent even when it has a default" do
+      type = t::Integer > t::String.default("unknown")
+
+      expect(type.try(1) { |failure| failure.input }).to eql(1)
+      expect(type.try(nil) { :failed }.input).to be_nil
+    end
   end
 
   describe "#success" do

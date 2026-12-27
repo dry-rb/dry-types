@@ -136,6 +136,20 @@ RSpec.describe Dry::Types::Builder, "#default" do
       expect(type.try("five")).to be_failure
     end
 
+    it "returns the block value on failure" do
+      expect(type.try("five") { |failure| failure.input }).to eql("five")
+    end
+
+    %i[& > |].each do |operator|
+      it "uses the evaluated default for #{operator} without repeating the constructor" do
+        types = Dry.Types
+        increment = types::Integer.constructor { |value| value + 1 }
+        default = increment.public_send(operator, increment).default(1)
+
+        expect(default.try.input).to eql(default.call)
+      end
+    end
+
     it "returns a success result for empty input" do
       expect(type.try).to be_success
       expect(type.try(undefined)).to be_success

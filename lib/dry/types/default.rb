@@ -71,14 +71,15 @@ module Dry
 
       # @param [Object] input
       #
-      # @return [Result::Success]
+      # @return [Result] if no block is given
+      # @return [Object] if the input fails and a block is given
       #
       # @api public
       def try(input = Undefined, &)
         if input.equal?(Undefined)
-          success(evaluate)
+          Result::Success.new(evaluate)
         else
-          type.try(input)
+          type.try(input, &)
         end
       end
 
