@@ -6,16 +6,15 @@ module Dry
     class Printer
       # @api private
       class Composition
-        def initialize(printer, composition_class)
+        def initialize(printer)
           @printer = printer
-          @composition_class = composition_class
           freeze
         end
 
         def visit(composition)
           visit_constructors(composition) do |constructors|
             @printer.visit_options(composition.options, composition.meta) do |opts|
-              yield "#{@composition_class.composition_name}<#{constructors}#{opts}>"
+              yield "#{composition.class.composition_name}<#{constructors}#{opts}>"
             end
           end
         end
@@ -23,16 +22,18 @@ module Dry
         private
 
         def visit_constructors(composition)
-          visit_constructor(composition.left) do |left|
-            visit_constructor(composition.right) do |right|
-              yield "#{left} #{@composition_class.operator} #{right}"
+          visit_constructor(composition.left, composition.class, left: true) do |left|
+            visit_constructor(composition.right, composition.class) do |right|
+              yield "#{left} #{composition.class.operator} #{right}"
             end
           end
         end
 
-        def visit_constructor(type, &)
-          case type
-          when @composition_class
+        def visit_constructor(type, parent, left: false, &)
+          # Implication is right-associative in the compact representation.
+          return @printer.visit(type, &) if left && type.is_a?(Implication)
+
+          if type.is_a?(parent) && type.options.empty? && type.meta.empty?
             visit_constructors(type, &)
           else
             @printer.visit(type, &)

@@ -53,10 +53,14 @@ module Dry
         freeze
       end
 
+      # Groups mixed operators and nested implications with parentheses.
+      #
       # @return [String]
       #
       # @api public
-      def name = "#{left.name} #{self.class.operator} #{right.name}"
+      def name
+        "#{operand_name(left)} #{self.class.operator} #{operand_name(right)}"
+      end
 
       # @return [false]
       #
@@ -133,6 +137,17 @@ module Dry
       #
       # @api public
       def to_proc = proc { |value| self.(value) }
+
+      private
+
+      def operand_name(type)
+        name = type.name
+        type = type.type while type.is_a?(Decorator) || type.is_a?(Constructor)
+        return name unless type.is_a?(Composition)
+        return name if type.class.operator == self.class.operator && !type.is_a?(Implication)
+
+        "(#{name})"
+      end
     end
   end
 end

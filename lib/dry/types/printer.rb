@@ -36,7 +36,7 @@ module Dry
       }.flat_map { |k, v| Array(k).map { |kk| [kk, v] } }.to_h
 
       def initialize
-        @composition_printers = {}
+        @composition_printer = Composition.new(self)
         freeze
       end
 
@@ -50,6 +50,8 @@ module Dry
         print_with = MAPPING.fetch(type.class) do
           if type.class < Constructor
             :visit_constructor
+          elsif type.is_a?(Types::Composition)
+            :visit_composition
           elsif type.is_a?(Type)
             return yield type.inspect
           else
@@ -100,9 +102,7 @@ module Dry
       end
 
       def visit_composition(composition, &)
-        klass = composition.class
-        @composition_printers[klass] = Composition.new(self, klass)
-        @composition_printers[klass].visit(composition, &)
+        @composition_printer.visit(composition, &)
       end
 
       def visit_sum_constructors(sum)
