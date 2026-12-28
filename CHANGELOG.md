@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `Types.Instance` (and its `Types.Strict` alias) now accepts a class name as a String. The constant is resolved lazily, the first time the type is used, so declaring e.g. `attribute :user, Types.Instance("User")` in a Dry::Struct no longer loads `User` at boot time.
+
 ### Changed
 
 ### Deprecated
