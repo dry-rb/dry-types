@@ -64,7 +64,7 @@ module Dry
       def to_time(input, &)
         if input.respond_to?(:to_str)
           begin
-            ::Time.parse(input)
+            ::Time.parse(input).tap { raise ::ArgumentError, "invalid date" if nonexistent_calendar_date?(input) }
           rescue ::ArgumentError => exception
             CoercionError.handle(exception, &)
           end
@@ -91,6 +91,29 @@ module Dry
       end
 
       private
+
+      # Time.parse rolls a day that the month does not have over into the next
+      # month, so "2026-02-30" becomes March 2, while Date.parse and
+      # DateTime.parse raise ArgumentError for the same string. Detect such a
+      # date from the calendar fields read out of the string. A date given
+      # without a year is checked against the current year, which Time.parse
+      # fills in.
+      #
+      # @param [#to_str] input
+      #
+      # @return [Boolean]
+      #
+      # @api private
+      def nonexistent_calendar_date?(input)
+        date = ::Date._parse(input.to_str)
+        mon = date[:mon]
+        mday = date[:mday]
+        return false unless mon && mday
+
+        !::Date.valid_date?(date[:year] || ::Date.today.year, mon, mday)
+      rescue ::ArgumentError
+        false
+      end
 
       # Checks whether String is empty
       #
