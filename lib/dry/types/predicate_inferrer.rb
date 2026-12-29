@@ -6,8 +6,6 @@ module Dry
     #
     # @api public
     class PredicateInferrer
-      extend Core::Cache
-
       TYPE_TO_PREDICATE = {
         ::DateTime => :date_time?,
         ::Date => :date?,
@@ -211,6 +209,7 @@ module Dry
       # @api private
       def initialize(registry = PredicateRegistry.new)
         @compiler = Compiler.new(registry)
+        @cache = ::Concurrent::Map.new
       end
 
       # Infer predicate identifier from the provided type
@@ -220,7 +219,7 @@ module Dry
       #
       # @api private
       def [](type)
-        self.class.fetch_or_store(type) do
+        @cache.fetch_or_store(type) do
           predicates = compiler.visit(type.to_ast)
 
           if predicates.is_a?(::Hash)

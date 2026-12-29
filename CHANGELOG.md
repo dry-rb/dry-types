@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- Keep cached predicate inference results specific to each registry. ([#507](https://github.com/dry-rb/dry-types/issues/507))
+
 ### Security
 
 [Unreleased]: https://github.com/dry-rb/dry-types/compare/v1.9.2...main
