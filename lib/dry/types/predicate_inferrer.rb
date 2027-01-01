@@ -157,6 +157,19 @@ module Dry
         end
 
         # @api private
+        def visit_intersection(node)
+          left, right = node
+
+          (visit(left) + visit(right)).uniq
+        end
+
+        # A value that does not match the left side passes through unchanged,
+        # so no predicate is guaranteed to hold for an implication.
+        #
+        # @api private
+        def visit_implication(_) = EMPTY_ARRAY
+
+        # @api private
         def visit_any(_) = EMPTY_ARRAY
 
         # @api private

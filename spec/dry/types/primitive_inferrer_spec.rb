@@ -80,4 +80,18 @@ RSpec.describe Dry::Types::PrimitiveInferrer, "#[]" do
   it "returns Hash for a schema" do
     expect(inferrer[type(:hash).schema(foo: type(:integer))]).to eql([Hash])
   end
+
+  it "returns the common primitive for an intersection" do
+    intersection = type(:integer) & type(:integer).constrained(gt: 0)
+
+    expect(inferrer[intersection]).to eql([Integer])
+  end
+
+  it "returns no primitives for an intersection of disjoint primitives" do
+    expect(inferrer[type(:integer) & type(:string)]).to eql([])
+  end
+
+  it "returns Object for an implication" do
+    expect(inferrer[type(:integer) > type(:string)]).to eql([Object])
+  end
 end
