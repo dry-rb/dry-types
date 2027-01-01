@@ -48,6 +48,19 @@ module Dry
         def visit_constrained(node) = visit(node[0])
 
         # @api private
+        def visit_intersection(node)
+          left, right = node
+
+          Array(visit(left)) & Array(visit(right))
+        end
+
+        # A value that does not match the left side passes through unchanged,
+        # so an implication can produce a value of any class.
+        #
+        # @api private
+        def visit_implication(_) = ::Object
+
+        # @api private
         def visit_any(_) = ::Object
       end
 

@@ -205,6 +205,16 @@ RSpec.describe Dry::Types::PredicateInferrer, "#[]" do
     end
   end
 
+  it "returns predicates from both sides of an intersection without duplicates" do
+    intersection = type(:integer) & type(:integer).constrained(gt: 0)
+
+    expect(inferrer[intersection]).to eql([:int?, gt?: 0])
+  end
+
+  it "returns nothing for an implication" do
+    expect(inferrer[type(:integer) > type(:string)]).to eql([])
+  end
+
   it "tells that map types are not supported" do
     expect {
       inferrer[type(:hash).map("integer", "string")]
